@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:light;--petrol:#0D9488;--petrol-d:#0F766E;--ink:#0F172A;--mint:#7FE9DE;--nebel:#F8FAFC;--slate:#64748B;--line:#E2E8F0;--warn:#B45309;--red:#B91C1C;--tint:#F0FDFA}
 *{box-sizing:border-box}
-html,body{margin:0;background:#fff;color:var(--ink);font-family:Poppins,Montserrat,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{-webkit-text-size-adjust:100%;margin:0;background:#fff;color:var(--ink);font-family:Poppins,Montserrat,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 #app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 100px)}
 h1{margin:0;font-size:26px;font-weight:700}
@@ -54,7 +54,7 @@ p{margin:0}
 .tab.on{color:var(--petrol-d)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
-input[type=text],input[type=number],input[type=datetime-local],select,textarea{border:1px solid #CBD5E1;border-radius:12px;padding:11px 13px;font-size:15px;font-weight:500;min-height:46px;background:#fff;width:100%}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{border:1px solid #CBD5E1;border-radius:12px;padding:11px 13px;font-size:16px;font-weight:500;min-height:46px;background:#fff;width:100%}
 textarea{min-height:80px}
 .check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;min-height:40px}
 .check input{width:22px;height:22px;accent-color:var(--petrol-d)}
@@ -353,7 +353,7 @@ function toast(msg) {
   el.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${esc(msg)}</div>`);
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.querySelector('.toast')?.remove(), 2600);
 }
-const av = (m, size) => `<div class="av" aria-hidden="true" style="background:${m.color}${size ? `;width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px;border-radius:${Math.round(size * .3)}px` : ''}">${esc(m.name[0])}</div>`;
+const av = (m, size) => `<div class="av" aria-hidden="true" style="background:${m.color}${size ? `;width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px;border-radius:${Math.round(size * .3)}px` : ''};overflow:hidden">${m.photo ? `<img src="${m.photo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : esc(m.name[0])}</div>`;
 function questCard(i, opts) {
   const tp = tpl(i.tplId); if (!tp) return '';
   return `<div class="card stack" style="gap:10px">
@@ -466,7 +466,10 @@ function vProfil() {
   const st = streak(u.id);
   const total = S.instances.filter(i => i.takenBy === u.id && i.status === 'done').length;
   const log = S.ledger.filter(l => l.memberId === u.id).sort((a, b) => b.at - a.at).slice(0, 30);
-  return `<div class="stack"><div class="between"><div class="row" style="gap:14px">${av(u, 64)}<div><h1 style="font-size:24px">${esc(u.name)}</h1>
+  return `<div class="stack"><div class="between"><div class="row" style="gap:14px">
+    <label style="position:relative;cursor:pointer;flex:none" aria-label="Profilfoto ${u.photo ? 'ändern' : 'hinzufügen'}">${av(u, 72)}
+      <span style="position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:999px;background:var(--petrol-d);color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff">${ic('camera', 15)}</span>
+      <input type="file" accept="image/*" data-avatar style="display:none"></label><div><h1 style="font-size:24px">${esc(u.name)}</h1>
     <p class="muted">${balance(u.id)} Punkte · ${st} ${st === 1 ? 'Tag' : 'Tage'} Serie · ${total} ${total === 1 ? 'Quest' : 'Quests'} erledigt</p></div></div></div>
   <div class="soft stack" style="gap:10px"><h2 style="margin:0;font-size:15px">Diese Woche</h2>
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:4px">
@@ -477,6 +480,7 @@ function vProfil() {
   <h2>Punktebuch</h2>
   ${log.length ? `<div class="list">${log.map(l => `<div><div><p style="font-size:13px;font-weight:500">${esc(l.reason)}</p><p class="muted small">${fmtWhen(l.at)}${l.amt !== l.wanted ? ' · gekürzt, Kontostand min. 0' : ''}</p></div>
     <span style="font-weight:700;white-space:nowrap;color:${l.amt >= 0 ? 'var(--petrol-d)' : 'var(--red)'}">${l.amt > 0 ? '+' : l.amt < 0 ? '−' : ''}${Math.abs(l.amt)}</span></div>`).join('')}</div>` : '<p class="muted">Noch keine Buchungen.</p>'}
+  ${u.photo ? '<button class="btn ghost block" data-a="delAvatar">Profilfoto entfernen</button>' : '<p class="muted small">Tipp auf das Bild oben, um ein Profilfoto aufzunehmen oder auszuwählen.</p>'}
   <button class="btn ghost block" data-a="logout">Benutzer wechseln</button></div>`;
 }
 
@@ -672,6 +676,7 @@ const act = {
   newQuest: () => { ui.edit = { type: 'quest', id: null }; ui.formImg = null; },
   editQuest: id => { ui.edit = { type: 'quest', id }; ui.formImg = tpl(id).img || null; },
   viewImg: id => { ui.modal = { type: 'img', id }; },
+  delAvatar: () => { delete me().photo; toast('Profilfoto entfernt.'); },
   delImg: () => { ui.formImg = null; setImgPreview(); return false; },
   toggleQuest: id => {
     const t = tpl(id); if (!t) return;
@@ -708,6 +713,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.matches('[data-sync]')) { syncForm(); return; }
+  if (e.target.matches('[data-avatar]')) {
+    const file = e.target.files[0]; if (!file) return;
+    shrinkSquare(file, 256).then(url => { me().photo = url; save(); render(); toast('Profilfoto gespeichert.'); }).catch(() => toast('Foto konnte nicht gelesen werden.'));
+    return;
+  }
   if (e.target.matches('[data-qphoto]')) {
     const file = e.target.files[0]; if (!file) return;
     shrink(file).then(url => { ui.formImg = url; setImgPreview(); }).catch(() => toast('Foto konnte nicht gelesen werden.'));
@@ -804,6 +814,18 @@ function syncForm() {
   show('directBox', assigned); show('dlBox', direct); show('boardHint', !direct);
   show('dlHoursBox', dl === 'hours'); show('dlDateBox', dl === 'date');
 }
+function shrinkSquare(file, size) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), c = document.createElement('canvas');
+      c.width = c.height = size;
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
 function shrink(file) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -827,7 +849,8 @@ setInterval(() => {
 function fixTabs() {
   const vv = window.visualViewport, tabs = document.getElementById('tabs');
   if (!vv || !tabs) return;
-  const kbOpen = vv.height < window.innerHeight * 0.75;
+  const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  const kbOpen = typing && vv.height < window.innerHeight * 0.75;
   tabs.classList.toggle('kb', kbOpen);
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fixTabs); visualViewport.addEventListener('scroll', fixTabs); }
