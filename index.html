@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HomeQuest">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>HomeQuest</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--petrol:#0D9488;--petrol-d:#0F766E;--ink:#0F172A;--mint:#7FE9DE;--nebel:#F8FAFC;--slate:#64748B;--line:#E2E8F0;--warn:#B45309;--red:#B91C1C;--tint:#F0FDFA}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:Poppins,Montserrat,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 100px)}
+h1{margin:0;font-size:26px;font-weight:700}
+h2{margin:8px 0 0;font-size:17px;font-weight:600}
+p{margin:0}
+.muted{color:var(--slate);font-size:13px}
+.small{font-size:12px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.soft{background:var(--nebel);border-radius:16px;padding:16px}
+.dark{background:var(--ink);color:#fff;border-radius:20px;padding:20px}
+.btn{border:0;border-radius:12px;font-weight:600;font-size:14px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--petrol-d);color:#fff}
+.btn:disabled{background:#CBD5E1;color:#475569;cursor:not-allowed}
+.btn.ghost{background:var(--nebel);color:var(--ink)}
+.btn.danger{background:#FEF2F2;color:var(--red)}
+.btn.block{width:100%}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;min-height:40px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;flex-wrap:nowrap}
+.chips.wrap{flex-wrap:wrap}
+.av{width:44px;height:44px;border-radius:13px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600}
+.bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--petrol);border-radius:999px}
+.pts{width:44px;height:44px;border-radius:12px;background:var(--nebel);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--petrol-d);flex:none}
+.note{background:var(--tint);color:var(--petrol-d);border-radius:12px;padding:11px 14px;font-size:13px;font-weight:600}
+.note.red{background:#FEF2F2;color:var(--red)}
+.note.amber{background:#FFFBEB;color:var(--warn)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 6px env(safe-area-inset-bottom)}
+.tabs>div{display:flex;width:100%;max-width:520px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--slate);padding:10px 0 8px;background:none;border:0;cursor:pointer;min-height:56px}
+.tab.on{color:var(--petrol-d)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{border:1px solid #CBD5E1;border-radius:12px;padding:11px 13px;font-size:15px;font-weight:500;min-height:46px;background:#fff;width:100%}
+textarea{min-height:80px}
+.check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;min-height:40px}
+.check input{width:22px;height:22px;accent-color:var(--petrol-d)}
+.list>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F1F5F9}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:520px;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:500;z-index:30;max-width:90vw}
+.photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.who button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:20px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:16px}
+.who .av{width:64px;height:64px;font-size:26px;border-radius:18px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:var(--nebel);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs" aria-label="Hauptnavigation"></nav>
+<div id="overlay"></div>
+<script>
+'use strict';
+/* ---------- Konstanten ---------- */
+const STORE = 'homequest-v1';
+const H = 3600000, DAY = 24 * H;
+const CATS = ['Küche', 'Haushalt', 'Wäsche', 'Garten', 'Einkauf', 'Spezial'];
+const REPS = { once: 'Einmalig', daily: 'Täglich', weekly: 'Wöchentlich', weekdays: 'Wochentage' };
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const MAX_ACTIVE = 3, PENALTY = 0.5, STREAK_DAYS = 7, STREAK_BONUS = 20;
+const ICON = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  quests: '<path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+  shop: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8C10 4 7 4 7 6s3 2 5 2c2 0 5 0 5-2s-3-2-5 2z"/>',
+  profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  flame: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+};
+const ic = (n, s) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${ICON[n]}</svg>`;
+
+/* ---------- Speicher ---------- */
+let memStore = null;
+function loadState() {
+  try { const s = localStorage.getItem(STORE); if (s) return JSON.parse(s); } catch (e) { if (memStore) return JSON.parse(memStore); }
+  return null;
+}
+function save() {
+  const s = JSON.stringify(S);
+  try { localStorage.setItem(STORE, s); } catch (e) { memStore = s; }
+}
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+
+function seed() {
+  const t = (title, cat, pts, rep, extra) => ({ id: uid(), title, desc: '', cat, pts, rep, days: [], assign: 'all', photo: false, active: true, ...(extra || {}) });
+  const g = (name, price, n, per, forWho) => ({ id: uid(), name, price, limitN: n, limitPer: per, forWho, active: true });
+  return {
+    v: 1, timeOffset: 0, currentUser: null,
+    members: [
+      { id: 'marc', name: 'Marc', role: 'parent', color: '#0F172A' },
+      { id: 'isa', name: 'Isa', role: 'parent', color: '#0F766E' },
+      { id: 'lars', name: 'Lars', role: 'kid', color: '#0D9488' },
+      { id: 'nils', name: 'Nils', role: 'kid', color: '#334155' }
+    ],
+    templates: [
+      t('Tisch decken', 'Küche', 5, 'daily'),
+      t('Geschirrspüler ausräumen', 'Küche', 10, 'daily'),
+      t('Abfall rausbringen', 'Haushalt', 5, 'weekdays', { days: [1, 4] }),
+      t('Zimmer aufräumen', 'Haushalt', 15, 'weekly'),
+      t('Wäsche zusammenlegen', 'Wäsche', 10, 'weekly'),
+      t('Rasen mähen', 'Garten', 30, 'weekly'),
+      t('Einkauf erledigen', 'Einkauf', 20, 'once'),
+      t('Auto aussaugen', 'Spezial', 25, 'once', { photo: true })
+    ],
+    instances: [],
+    goodies: [
+      g('30 Min. extra Bildschirmzeit', 20, 3, 'week', 'kids'),
+      g('Essenswunsch fürs Abendessen', 40, 1, 'week', 'all'),
+      g('CHF 5 Taschengeld extra', 60, 2, 'month', 'kids'),
+      g('Essen bei McDonald’s', 120, 1, 'month', 'kids'),
+      g('Ausschlafen am Sonntag', 50, 1, 'week', 'parents')
+    ],
+    redemptions: [], ledger: [], goal: null, bonusKeys: {}
+  };
+}
+
+let S = loadState() || seed();
+const ui = { tab: 'home', cat: 'Alle', adminTab: 'freigaben', edit: null, modal: null };
+
+/* ---------- Zeit ---------- */
+const now = () => Date.now() + (S.timeOffset || 0);
+const pad = n => String(n).padStart(2, '0');
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+function weekStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return d.getTime(); }
+function monthStart(t) { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
+const weekKey = t => 'W' + dayKey(weekStart(t));
+function periodKey(tpl, t) {
+  if (tpl.rep === 'once') return 'once';
+  if (tpl.rep === 'daily') return dayKey(t);
+  if (tpl.rep === 'weekly') return weekKey(t);
+  if (tpl.rep === 'weekdays') return (tpl.days || []).includes(new Date(t).getDay()) ? dayKey(t) : null;
+  return null;
+}
+function fmtLeft(ms, at) {
+  if (ms <= 0) return 'abgelaufen';
+  if (at && ms >= 48 * H) { const d = new Date(at); return `bis ${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+  const h = Math.floor(ms / H), m = Math.floor((ms % H) / 60000);
+  return h >= 1 ? `noch ${h} h ${pad(m)} min` : `noch ${m} min`;
+}
+function fmtWhen(t) {
+  const d = new Date(t), today = dayKey(now()), y = dayKey(now() - DAY), k = dayKey(t);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (k === today) return 'Heute, ' + hm;
+  if (k === y) return 'Gestern, ' + hm;
+  return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}., ${hm}`;
+}
+
+/* ---------- Abfragen ---------- */
+const me = () => S.members.find(m => m.id === S.currentUser);
+const member = id => S.members.find(m => m.id === id);
+const tpl = id => S.templates.find(t => t.id === id);
+const isParent = m => m && m.role === 'parent';
+const balance = id => S.ledger.filter(l => l.memberId === id).reduce((s, l) => s + l.amt, 0);
+const reserved = id => S.redemptions.filter(r => r.memberId === id && r.status === 'pending').reduce((s, r) => s + r.price, 0);
+const available = id => balance(id) - reserved(id);
+const activeTaken = id => S.instances.filter(i => i.takenBy === id && i.status === 'taken' && !i.direct).length;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function goodieFor(g, m) { return g.forWho === 'all' || g.forWho === m.id || (g.forWho === 'kids' && m.role === 'kid') || (g.forWho === 'parents' && m.role === 'parent'); }
+function limitUsed(g, mid) {
+  if (!g.limitPer) return 0;
+  const from = g.limitPer === 'week' ? weekStart(now()) : monthStart(now());
+  return S.redemptions.filter(r => r.goodieId === g.id && r.memberId === mid && (r.status === 'pending' || r.status === 'approved') && r.at >= from).length;
+}
+function streak(mid) {
+  const days = new Set(S.instances.filter(i => i.takenBy === mid && i.status === 'done').map(i => dayKey(i.reportedAt)));
+  let t = now(), n = 0;
+  if (!days.has(dayKey(t))) t -= DAY;
+  while (days.has(dayKey(t))) { n++; t -= DAY; }
+  return n;
+}
+function goalProgress() {
+  if (!S.goal) return 0;
+  return S.ledger.filter(l => l.kind === 'quest' && l.at >= S.goal.startAt).reduce((s, l) => s + l.amt, 0);
+}
+
+/* ---------- Kernlogik ---------- */
+function addLedger(mid, amt, reason, kind) {
+  let a = amt;
+  if (a < 0) a = -Math.min(-a, Math.max(0, balance(mid)));   // Kontostand nie unter 0
+  S.ledger.push({ id: uid(), memberId: mid, amt: a, wanted: amt, reason, kind, at: now() });
+  return a;
+}
+function deadlineFor(tp, t) {
+  if (tp.dlType === 'date' && tp.dlDate) return new Date(tp.dlDate).getTime();
+  if (tp.dlType === 'period') {
+    if (tp.rep === 'weekly') { const e = new Date(weekStart(t)); e.setDate(e.getDate() + 6); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H); }
+    if (tp.rep === 'once') return t + DAY;
+    const e = new Date(t); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H);
+  }
+  return t + Math.max(1, Math.round(+tp.dlHours || 24)) * H;
+}
+function dlText(tp) {
+  if (tp.dlType === 'date' && tp.dlDate) { const d = new Date(tp.dlDate); return `bis ${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+  if (tp.dlType === 'period') return tp.rep === 'weekly' ? 'bis So 20:00' : tp.rep === 'once' ? 'Frist 24 h' : 'bis 20:00';
+  return `Frist ${tp.dlHours || 24} h`;
+}
+function makeDirect(i, tp, t) {
+  Object.assign(i, { status: 'taken', takenBy: tp.assign, takenAt: t, deadline: deadlineFor(tp, t), pts: tp.pts, direct: true, note: null });
+}
+function ensureInstances() {
+  const t = now();
+  for (const tp of S.templates) {
+    if (!tp.active) continue;
+    const key = periodKey(tp, t);
+    // offene Quests aus einer abgelaufenen Periode verfallen ohne Abzug
+    S.instances.forEach(i => { if (i.tplId === tp.id && i.status === 'open' && tp.rep !== 'once' && i.period !== key) i.status = 'lapsed'; });
+    if (key && !S.instances.some(i => i.tplId === tp.id && i.period === key && i.status !== 'removed')) {
+      const inst = { id: uid(), tplId: tp.id, period: key, status: 'open', takenBy: null, createdAt: t };
+      if (tp.direct && tp.assign !== 'all') makeDirect(inst, tp, t);
+      S.instances.push(inst);
+    }
+  }
+}
+function checkDeadlines() {
+  const t = now(), out = [];
+  for (const i of S.instances) {
+    if (i.status === 'taken' && i.deadline && t > i.deadline) {
+      const tp = tpl(i.tplId), pen = Math.round(i.pts * PENALTY);
+      const got = addLedger(i.takenBy, -pen, `Frist verpasst: ${tp ? tp.title : 'Quest'} (50 %)`, 'penalty');
+      out.push({ who: i.takenBy, got });
+      const wasDirect = i.direct;
+      i.takenBy = null; i.deadline = null; i.takenAt = null; i.note = null; i.direct = false;
+      i.status = wasDirect || (tp && tp.rep !== 'once' && periodKey(tp, t) !== i.period) || (tp && !tp.active) ? 'lapsed' : 'open';
+    }
+  }
+  return out;
+}
+function tick() { ensureInstances(); checkDeadlines(); save(); }
+
+const A = {
+  take(id) {
+    const i = S.instances.find(x => x.id === id), u = me();
+    if (!i || i.status !== 'open') return toast('Diese Quest ist nicht mehr frei.');
+    if (activeTaken(u.id) >= MAX_ACTIVE) return toast(`Du hast schon ${MAX_ACTIVE} offene Quests.`);
+    const tp = tpl(i.tplId);
+    Object.assign(i, { status: 'taken', takenBy: u.id, takenAt: now(), deadline: now() + DAY, pts: tp.pts, note: null });
+    toast('Quest übernommen – du hast 24 Stunden Zeit.');
+  },
+  report(id, photo) {
+    const i = S.instances.find(x => x.id === id);
+    if (!i || i.status !== 'taken') return;
+    const tp = tpl(i.tplId);
+    if (tp && tp.photo && !photo) return toast('Für diese Quest braucht es ein Foto.');
+    Object.assign(i, { status: 'reported', reportedAt: now(), photo: photo || null });
+    toast('Gemeldet – Mama oder Papa prüfen.');
+  },
+  approve(id) {
+    const i = S.instances.find(x => x.id === id);
+    if (!i || i.status !== 'reported' || i.takenBy === S.currentUser) return;
+    const tp = tpl(i.tplId);
+    i.status = 'done'; i.doneAt = now(); i.approvedBy = S.currentUser; i.photo = null;
+    addLedger(i.takenBy, i.pts, `Quest: ${tp ? tp.title : ''}`, 'quest');
+    const s = streak(i.takenBy), key = i.takenBy + ':' + dayKey(i.reportedAt);
+    if (s > 0 && s % STREAK_DAYS === 0 && !S.bonusKeys[key]) {
+      S.bonusKeys[key] = true;
+      addLedger(i.takenBy, STREAK_BONUS, `Serien-Bonus: ${s} Tage`, 'bonus');
+    }
+    toast(`+${i.pts} Punkte für ${member(i.takenBy).name}`);
+  },
+  reject(id, note) {
+    const i = S.instances.find(x => x.id === id);
+    if (!i || i.status !== 'reported') return;
+    Object.assign(i, { status: 'taken', deadline: now() + DAY, note: note || 'Bitte nochmals anschauen.', photo: null, reportedAt: null });
+    toast('Zurück an ' + member(i.takenBy).name + ', neue Frist 24 h.');
+  },
+  redeem(gid) {
+    const g = S.goodies.find(x => x.id === gid), u = me();
+    if (!g) return;
+    if (available(u.id) < g.price) return toast('Noch zu wenig Punkte.');
+    if (g.limitN && limitUsed(g, u.id) >= g.limitN) return toast('Limit für diese Periode erreicht.');
+    S.redemptions.push({ id: uid(), goodieId: g.id, name: g.name, memberId: u.id, price: g.price, status: 'pending', at: now() });
+    toast('Angefragt – die Punkte sind reserviert.');
+  },
+  approveRed(id) {
+    const r = S.redemptions.find(x => x.id === id);
+    if (!r || r.status !== 'pending' || r.memberId === S.currentUser) return;
+    r.status = 'approved'; r.decidedAt = now(); r.decidedBy = S.currentUser;
+    addLedger(r.memberId, -r.price, `Goodie: ${r.name}`, 'goodie');
+    toast('Freigegeben.');
+  },
+  rejectRed(id) {
+    const r = S.redemptions.find(x => x.id === id);
+    if (!r || r.status !== 'pending') return;
+    r.status = 'rejected'; r.decidedAt = now(); r.decidedBy = S.currentUser;
+    toast('Abgelehnt, Punkte wieder frei.');
+  }
+};
+
+/* ---------- UI-Helfer ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('overlay');
+  el.querySelector('.toast')?.remove();
+  el.insertAdjacentHTML('beforeend', `<div class="toast" role="status">${esc(msg)}</div>`);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.querySelector('.toast')?.remove(), 2600);
+}
+const av = (m, size) => `<div class="av" aria-hidden="true" style="background:${m.color}${size ? `;width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px;border-radius:${Math.round(size * .3)}px` : ''}">${esc(m.name[0])}</div>`;
+function questCard(i, opts) {
+  const tp = tpl(i.tplId); if (!tp) return '';
+  return `<div class="card stack" style="gap:10px">
+    <div class="between" style="align-items:flex-start">
+      <div class="row" style="align-items:flex-start;flex:1;min-width:0"><div class="pts">${i.pts || tp.pts}</div>
+        <div><p style="font-weight:600">${esc(tp.title)}</p><p class="muted small">${esc(tp.cat)} · ${REPS[tp.rep]}${tp.photo ? ' · Foto' : ''}${i.direct ? ' · direkt zugeteilt' : tp.assign !== 'all' ? ' · für ' + esc(member(tp.assign)?.name) : ''}</p>
+        ${tp.desc ? `<p class="small" style="margin-top:4px">${esc(tp.desc)}</p>` : ''}</div></div>
+      ${opts.right ? `<div style="flex:none">${opts.right}</div>` : ''}
+    </div>${opts.bottom || ''}</div>`;
+}
+
+/* ---------- Screens ---------- */
+function vLogin() {
+  return `<div class="stack" style="padding-top:24px;gap:24px">
+    <div><div class="row" style="gap:12px">${logo()}<h1>HomeQuest</h1></div>
+    <p class="muted" style="margin-top:8px">Quests erledigen. Punkte sammeln. Goodies holen.</p></div>
+    <h2>Wer bist du?</h2>
+    <div class="who">${S.members.map(m => `<button data-a="login" data-id="${m.id}">${av(m)}${esc(m.name)}<span class="muted small" style="font-weight:500">${m.role === 'parent' ? 'Eltern' : 'Kind'}</span></button>`).join('')}</div>
+    <p class="muted small">Prototyp: Die Daten bleiben auf diesem Gerät.</p></div>`;
+}
+const logo = () => `<svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0D9488"/><path d="M16 31l16-13 16 13v15a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="46" cy="18" r="5" fill="#7FE9DE"/></svg>`;
+
+function header(title, sub) {
+  const u = me();
+  return `<div class="between"><div>${sub ? `<p class="muted">${sub}</p>` : ''}<h1>${title}</h1></div>
+    <button class="iconbtn" data-a="logout" aria-label="Benutzer wechseln" style="width:auto;padding:0 6px 0 12px;gap:8px">${ic('swap', 18)}${av(u, 36)}</button></div>`;
+}
+function vHome() {
+  const u = me(), bal = balance(u.id), res = reserved(u.id), st = streak(u.id);
+  const mine = S.instances.filter(i => i.takenBy === u.id && (i.status === 'taken' || i.status === 'reported'))
+    .sort((a, b) => (a.status === 'reported') - (b.status === 'reported') || (a.deadline || 0) - (b.deadline || 0));
+  const d = new Date(now());
+  const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const toBonus = STREAK_DAYS - (st % STREAK_DAYS);
+  const gp = goalProgress();
+  return `<div class="stack">${header('Hallo ' + esc(u.name), `${days[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]}`)}
+  <div class="dark stack" style="gap:12px">
+    <div class="between" style="align-items:flex-start"><div><p class="small" style="color:#CBD5E1">Dein Punktestand</p>
+      <p style="font-size:40px;font-weight:700;line-height:1.1">${bal} <span style="font-size:16px;font-weight:500;color:var(--mint)">Punkte</span></p></div>
+      <span class="pill" style="background:#1E293B;color:var(--mint)">${ic('flame', 16)}${st} ${st === 1 ? 'Tag' : 'Tage'} Serie</span></div>
+    <p class="small" style="color:#CBD5E1">${res ? `${res} Punkte reserviert für Goodie-Anfragen · ` : ''}Noch ${toBonus} ${toBonus === 1 ? 'Tag' : 'Tage'} bis zum Serien-Bonus (+${STREAK_BONUS})</p>
+  </div>
+  <div class="soft stack" style="gap:10px">${S.goal ? `
+    <div class="between"><p class="row" style="font-weight:600;font-size:14px;gap:8px;color:var(--ink)">${ic('flag', 18)}Familienziel: ${esc(S.goal.name)}</p><span class="muted small">${Math.min(gp, S.goal.target)} / ${S.goal.target}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, Math.round(gp / S.goal.target * 100))}%"></i></div>${gp >= S.goal.target ? '<p class="note">Ziel erreicht!</p>' : ''}` :
+    `<p class="row" style="font-weight:600;font-size:14px;gap:8px">${ic('flag', 18)}Familienziel</p><p class="muted small">Noch nicht festgelegt.${isParent(u) ? ' Im Admin-Bereich unter «Ziel» festlegen.' : ''}</p>`}
+  </div>
+  <div class="between" style="align-items:baseline"><h2>Meine Quests</h2><span class="muted small">${activeTaken(u.id)} von ${MAX_ACTIVE} Plätzen belegt${mine.some(i => i.direct && i.status === 'taken') ? ` · +${mine.filter(i => i.direct && i.status === 'taken').length} zugeteilt` : ''}</span></div>
+  ${mine.length ? mine.map(i => {
+    const left = (i.deadline || 0) - now();
+    const right = i.status === 'taken' ? `<span class="row small" style="gap:4px;font-weight:600;white-space:nowrap;color:${left < 2 * H ? 'var(--warn)' : 'var(--slate)'}">${ic('clock', 15)}${fmtLeft(left, i.deadline)}</span>` : '';
+    const tp = tpl(i.tplId);
+    let bottom = '';
+    if (i.status === 'reported') bottom = '<div class="note">Gemeldet – wartet auf Bestätigung</div>';
+    else {
+      if (i.note) bottom += `<div class="note red">Zurückgewiesen: ${esc(i.note)}</div>`;
+      bottom += tp && tp.photo
+        ? `<label class="btn block row" style="justify-content:center;gap:8px">${ic('camera', 18)}Foto aufnehmen und melden<input type="file" accept="image/*" capture="environment" data-photo="${i.id}" style="display:none"></label>`
+        : `<button class="btn block" data-a="report" data-id="${i.id}">Erledigt melden</button>`;
+    }
+    return questCard(i, { right, bottom });
+  }).join('') : `<div class="card"><p class="muted">Du hast gerade keine Quest. Hol dir eine auf dem Quest-Board.</p></div>`}
+  <button class="btn ghost block row" style="justify-content:center;gap:8px;color:var(--petrol-d)" data-a="tab" data-id="quests">${ic('plus', 18)}Neue Quest wählen</button>
+  </div>`;
+}
+function vQuests() {
+  const u = me();
+  const free = S.instances.filter(i => i.status === 'open' && tpl(i.tplId)?.active && (tpl(i.tplId).assign === 'all' || tpl(i.tplId).assign === u.id));
+  const list = free.filter(i => ui.cat === 'Alle' || tpl(i.tplId).cat === ui.cat).sort((a, b) => tpl(a.tplId).pts - tpl(b.tplId).pts);
+  const full = activeTaken(u.id) >= MAX_ACTIVE;
+  return `<div class="stack">${header('Quest-Board', `${free.length} Quests frei · ${activeTaken(u.id)} von ${MAX_ACTIVE} belegt`)}
+  <div class="chips">${['Alle', ...CATS].map(c => `<button class="chip${ui.cat === c ? ' on' : ''}" data-a="cat" data-id="${c}">${c}</button>`).join('')}</div>
+  <div class="note row" style="gap:8px;font-weight:500">${ic('clock', 16)}Nach der Übernahme hast du 24 Stunden Zeit. Sonst gibt es 50 % Abzug.</div>
+  ${full ? '<div class="note amber">Du hast 3 offene Quests. Erledige zuerst eine davon.</div>' : ''}
+  ${list.length ? list.map(i => questCard(i, { right: `<button class="btn" style="padding:8px 12px;font-size:13px" data-a="take" data-id="${i.id}"${full ? ' disabled' : ''}>Übernehmen</button>` })).join('')
+    : '<div class="card"><p class="muted">Gerade keine freien Quests in dieser Kategorie.</p></div>'}
+  </div>`;
+}
+function vShop() {
+  const u = me(), avail = available(u.id);
+  const goods = S.goodies.filter(g => g.active && goodieFor(g, u)).sort((a, b) => a.price - b.price);
+  const mineReq = S.redemptions.filter(r => r.memberId === u.id).sort((a, b) => b.at - a.at).slice(0, 5);
+  return `<div class="stack">${header('Goodie-Shop', 'Tausche deine Punkte ein')}
+  <div class="between"><span class="muted">Verfügbar</span><span class="pill" style="background:var(--ink);color:#fff;font-size:14px">${ic('star', 16)}${avail} Punkte</span></div>
+  <div class="grid2">${goods.map(g => {
+    const used = limitUsed(g, u.id), limitHit = g.limitN && used >= g.limitN, can = avail >= g.price && !limitHit;
+    const lim = g.limitN ? `${g.limitN}× pro ${g.limitPer === 'week' ? 'Woche' : 'Monat'}` : 'ohne Limit';
+    return `<div class="card stack" style="gap:8px;padding:14px">
+      <div class="pts" style="background:var(--tint)">${ic('shop', 22)}</div>
+      <p style="font-weight:600;font-size:14px;line-height:1.3;min-height:36px">${esc(g.name)}</p>
+      <p class="muted small">${g.price} Punkte · ${lim}</p>
+      ${can ? `<button class="btn block" data-a="redeem" data-id="${g.id}">Einlösen</button>`
+        : limitHit ? '<div class="note amber small" style="text-align:center">Limit erreicht</div>'
+        : `<div class="stack" style="gap:6px"><div class="bar" style="height:8px"><i style="width:${Math.max(0, Math.round(avail / g.price * 100))}%"></i></div><span class="muted small">noch ${g.price - Math.max(0, avail)} Punkte</span></div>`}
+    </div>`;
+  }).join('')}</div>
+  ${mineReq.length ? `<h2>Meine Anfragen</h2><div class="list">${mineReq.map(r => `<div><div><p style="font-size:14px;font-weight:500">${esc(r.name)}</p><p class="muted small">${fmtWhen(r.at)}</p></div>
+    <span class="small" style="font-weight:600;color:${r.status === 'approved' ? 'var(--petrol-d)' : r.status === 'rejected' ? 'var(--red)' : 'var(--slate)'}">${{ pending: 'Wartet', approved: 'Freigegeben', rejected: 'Abgelehnt' }[r.status]}</span></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+function vProfil() {
+  const u = me(), ws = weekStart(now());
+  const doneWeek = S.instances.filter(i => i.takenBy === u.id && i.status === 'done' && i.doneAt >= ws).length;
+  const plusWeek = S.ledger.filter(l => l.memberId === u.id && l.at >= ws && l.amt > 0).reduce((s, l) => s + l.amt, 0);
+  const minusWeek = S.ledger.filter(l => l.memberId === u.id && l.at >= ws && l.kind === 'penalty').reduce((s, l) => s + l.amt, 0);
+  const total = S.instances.filter(i => i.takenBy === u.id && i.status === 'done').length;
+  const log = S.ledger.filter(l => l.memberId === u.id).sort((a, b) => b.at - a.at).slice(0, 30);
+  return `<div class="stack"><div class="between"><div class="row" style="gap:14px">${av(u, 64)}<div><h1 style="font-size:24px">${esc(u.name)}</h1>
+    <p class="muted">${balance(u.id)} Punkte · ${streak(u.id)} Tage Serie · ${total} Quests erledigt</p></div></div></div>
+  <div class="soft stack" style="gap:10px"><h2 style="margin:0;font-size:15px">Diese Woche</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center">
+      <div><p style="font-size:22px;font-weight:700">${doneWeek}</p><p class="muted small">Quests</p></div>
+      <div><p style="font-size:22px;font-weight:700">+${plusWeek}</p><p class="muted small">Punkte</p></div>
+      <div><p style="font-size:22px;font-weight:700">${minusWeek}</p><p class="muted small">Abzüge</p></div></div></div>
+  <h2>Punktebuch</h2>
+  ${log.length ? `<div class="list">${log.map(l => `<div><div><p style="font-size:13px;font-weight:500">${esc(l.reason)}</p><p class="muted small">${fmtWhen(l.at)}${l.amt !== l.wanted ? ' · gekürzt, Kontostand min. 0' : ''}</p></div>
+    <span style="font-weight:700;white-space:nowrap;color:${l.amt >= 0 ? 'var(--petrol-d)' : 'var(--red)'}">${l.amt > 0 ? '+' : l.amt < 0 ? '−' : ''}${Math.abs(l.amt)}</span></div>`).join('')}</div>` : '<p class="muted">Noch keine Buchungen.</p>'}
+  <button class="btn ghost block" data-a="logout">Benutzer wechseln</button></div>`;
+}
+
+/* ---------- Admin ---------- */
+function vAdmin() {
+  const tabs = { freigaben: 'Freigaben', quests: 'Quests', goodies: 'Goodies', ziel: 'Ziel', punkte: 'Punkte', system: 'System' };
+  const n = openApprovals().length;
+  let body = '';
+  if (ui.edit) body = ui.edit.type === 'quest' ? fQuest() : fGoodie();
+  else body = ({ freigaben: aFreigaben, quests: aQuests, goodies: aGoodies, ziel: aZiel, punkte: aPunkte, system: aSystem })[ui.adminTab]();
+  return `<div class="stack">${header('Admin', 'Eltern-Bereich')}
+  ${ui.edit ? '' : `<div class="chips">${Object.entries(tabs).map(([k, v]) => `<button class="chip${ui.adminTab === k ? ' on' : ''}" data-a="atab" data-id="${k}">${v}${k === 'freigaben' && n ? ` (${n})` : ''}</button>`).join('')}</div>`}
+  ${body}</div>`;
+}
+function openApprovals() {
+  const q = S.instances.filter(i => i.status === 'reported' && i.takenBy !== S.currentUser).map(i => ({ type: 'q', i, at: i.reportedAt }));
+  const r = S.redemptions.filter(x => x.status === 'pending' && x.memberId !== S.currentUser).map(x => ({ type: 'r', r: x, at: x.at }));
+  return [...q, ...r].sort((a, b) => a.at - b.at);
+}
+function aFreigaben() {
+  const list = openApprovals();
+  const own = S.instances.filter(i => i.status === 'reported' && i.takenBy === S.currentUser).length;
+  return `${list.length ? list.map(x => {
+    if (x.type === 'q') {
+      const i = x.i, tp = tpl(i.tplId), m = member(i.takenBy);
+      return `<div class="card stack" style="gap:10px"><div class="row" style="align-items:flex-start">${av(m, 36)}<div>
+        <p class="small" style="font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.04em">Quest erledigt</p>
+        <p style="font-weight:600">${esc(m.name)}: ${esc(tp?.title)}</p><p class="muted small">${i.pts} Punkte · gemeldet ${fmtWhen(i.reportedAt)}</p></div></div>
+        ${i.photo ? `<img class="photo" src="${i.photo}" alt="Foto-Nachweis von ${esc(m.name)}">` : ''}
+        <div class="row"><button class="btn ghost" style="flex:1" data-a="rejectAsk" data-id="${i.id}">Ablehnen</button><button class="btn" style="flex:1" data-a="approve" data-id="${i.id}">Bestätigen</button></div></div>`;
+    }
+    const r = x.r, m = member(r.memberId);
+    return `<div class="card stack" style="gap:10px"><div class="row" style="align-items:flex-start">${av(m, 36)}<div>
+      <p class="small" style="font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.04em">Goodie-Anfrage</p>
+      <p style="font-weight:600">${esc(m.name)}: ${esc(r.name)}</p><p class="muted small">${r.price} Punkte · ${fmtWhen(r.at)}</p></div></div>
+      <div class="row"><button class="btn ghost" style="flex:1" data-a="rejectRed" data-id="${r.id}">Ablehnen</button><button class="btn" style="flex:1" data-a="approveRed" data-id="${r.id}">Freigeben</button></div></div>`;
+  }).join('') : '<div class="card"><p class="muted">Keine offenen Freigaben.</p></div>'}
+  ${own ? `<p class="muted small">${own} eigene Meldung(en) – die bestätigt der andere Elternteil.</p>` : ''}`;
+}
+function aQuests() {
+  const act = S.templates.filter(t => t.active);
+  return `<button class="btn block row" style="justify-content:center;gap:8px" data-a="newQuest">${ic('plus', 18)}Neue Quest erfassen</button>
+  <p class="muted small">Punktewerte sind provisorisch und können jederzeit angepasst werden.</p>
+  <div class="list">${act.map(t => `<div><div><p style="font-size:14px;font-weight:600">${esc(t.title)}</p>
+    <p class="muted small">${esc(t.cat)} · ${t.pts} P · ${REPS[t.rep]}${t.rep === 'weekdays' ? ' (' + t.days.map(d => WD[d]).join(', ') + ')' : ''}${t.direct && t.assign !== 'all' ? ' · direkt an ' + esc(member(t.assign)?.name) + ' (' + dlText(t) + ')' : t.assign !== 'all' ? ' · nur ' + esc(member(t.assign)?.name) : ''}${t.photo ? ' · Foto' : ''}</p></div>
+    <button class="btn ghost" data-a="editQuest" data-id="${t.id}">Bearbeiten</button></div>`).join('')}</div>`;
+}
+function fQuest() {
+  const t = ui.edit.id ? tpl(ui.edit.id) : { title: '', desc: '', cat: 'Haushalt', pts: 10, rep: 'once', days: [], assign: 'all', photo: false };
+  return `<form class="stack" data-form="quest">
+  <div class="row"><button type="button" class="iconbtn" data-a="cancelEdit" aria-label="Zurück">${ic('back', 20)}</button><h2 style="margin:0">${ui.edit.id ? 'Quest bearbeiten' : 'Neue Quest'}</h2></div>
+  <label class="f">Titel<input type="text" name="title" required maxlength="60" value="${esc(t.title)}"></label>
+  <label class="f">Beschreibung (optional)<textarea name="desc" maxlength="300">${esc(t.desc)}</textarea></label>
+  <label class="f">Kategorie<select name="cat">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+  <label class="f">Punkte<input type="number" name="pts" min="1" max="500" step="1" required value="${t.pts}"></label>
+  <label class="f">Wiederholung<select name="rep" data-sync>${Object.entries(REPS).map(([k, v]) => `<option value="${k}"${k === t.rep ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+  <fieldset id="days" style="border:0;padding:0;margin:0;${t.rep === 'weekdays' ? '' : 'display:none'}"><legend class="small" style="font-weight:600;margin-bottom:6px">Wochentage</legend>
+    <div class="chips wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="check" style="min-height:32px"><input type="checkbox" name="days" value="${d}"${t.days.includes(d) ? ' checked' : ''}>${WD[d]}</label>`).join('')}</div></fieldset>
+  <label class="f">Für wen?<select name="assign" data-sync><option value="all">Alle</option>${S.members.map(m => `<option value="${m.id}"${t.assign === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+  <div id="directBox" class="soft stack" style="gap:10px;padding:14px">
+    <label class="check"><input type="checkbox" name="direct" data-sync${t.direct ? ' checked' : ''}>Direkt zuteilen – erscheint sofort bei «Meine Quests»</label>
+    <p class="muted small" id="boardHint">Ohne Häkchen: Die Quest erscheint nur bei dieser Person auf dem Quest-Board und muss übernommen werden.</p>
+    <div id="dlBox" class="stack" style="gap:10px">
+      <label class="f">Frist<select name="dlType" data-sync>
+        <option value="hours"${(t.dlType || 'hours') === 'hours' ? ' selected' : ''}>In … Stunden</option>
+        <option value="period"${t.dlType === 'period' ? ' selected' : ''}>Ende des Tages bzw. der Woche (20:00)</option>
+        <option value="date"${t.dlType === 'date' ? ' selected' : ''}>Bis Datum und Uhrzeit (nur einmalig)</option></select></label>
+      <label class="f" id="dlHoursBox">Stunden<input type="number" name="dlHours" min="1" max="336" value="${t.dlHours || 24}"></label>
+      <label class="f" id="dlDateBox">Datum und Uhrzeit<input type="datetime-local" name="dlDate" value="${esc(t.dlDate || '')}"></label>
+      <p class="muted small">Zählt nicht zum Limit von 3 Quests. Bei verpasster Frist: 50 % Abzug.</p>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" name="photo"${t.photo ? ' checked' : ''}>Foto als Nachweis verlangen</label>
+  <button class="btn block" type="submit">Speichern</button>
+  ${ui.edit.id ? `<button class="btn danger block" type="button" data-a="delQuest" data-id="${ui.edit.id}">Quest löschen</button>` : ''}
+  </form>`;
+}
+function aGoodies() {
+  const act = S.goodies.filter(g => g.active);
+  const fw = { all: 'alle', kids: 'Kinder', parents: 'Eltern' };
+  return `<button class="btn block row" style="justify-content:center;gap:8px" data-a="newGoodie">${ic('plus', 18)}Neues Goodie erfassen</button>
+  <p class="muted small">Preise sind provisorisch und können jederzeit angepasst werden.</p>
+  <div class="list">${act.map(g => `<div><div><p style="font-size:14px;font-weight:600">${esc(g.name)}</p>
+    <p class="muted small">${g.price} P · ${g.limitN ? g.limitN + '× pro ' + (g.limitPer === 'week' ? 'Woche' : 'Monat') : 'ohne Limit'} · für ${esc(fw[g.forWho] || member(g.forWho)?.name)}</p></div>
+    <button class="btn ghost" data-a="editGoodie" data-id="${g.id}">Bearbeiten</button></div>`).join('')}</div>`;
+}
+function fGoodie() {
+  const g = ui.edit.id ? S.goodies.find(x => x.id === ui.edit.id) : { name: '', price: 30, limitN: 0, limitPer: 'week', forWho: 'all' };
+  return `<form class="stack" data-form="goodie">
+  <div class="row"><button type="button" class="iconbtn" data-a="cancelEdit" aria-label="Zurück">${ic('back', 20)}</button><h2 style="margin:0">${ui.edit.id ? 'Goodie bearbeiten' : 'Neues Goodie'}</h2></div>
+  <label class="f">Name<input type="text" name="name" required maxlength="60" value="${esc(g.name)}"></label>
+  <label class="f">Preis in Punkten<input type="number" name="price" min="1" max="5000" required value="${g.price}"></label>
+  <div class="grid2"><label class="f">Limit (0 = keins)<input type="number" name="limitN" min="0" max="50" value="${g.limitN || 0}"></label>
+  <label class="f">pro<select name="limitPer"><option value="week"${g.limitPer === 'week' ? ' selected' : ''}>Woche</option><option value="month"${g.limitPer === 'month' ? ' selected' : ''}>Monat</option></select></label></div>
+  <label class="f">Für wen?<select name="forWho"><option value="all">Alle</option><option value="kids"${g.forWho === 'kids' ? ' selected' : ''}>Kinder</option><option value="parents"${g.forWho === 'parents' ? ' selected' : ''}>Eltern</option>
+    ${S.members.map(m => `<option value="${m.id}"${g.forWho === m.id ? ' selected' : ''}>Nur ${esc(m.name)}</option>`).join('')}</select></label>
+  <button class="btn block" type="submit">Speichern</button>
+  ${ui.edit.id ? `<button class="btn danger block" type="button" data-a="delGoodie" data-id="${ui.edit.id}">Goodie löschen</button>` : ''}
+  </form>`;
+}
+function aZiel() {
+  const g = S.goal;
+  return `<form class="stack" data-form="goal">
+  <p class="muted">Alle bestätigten Quest-Punkte zählen zusätzlich aufs Familienziel. Die eigenen Punkte bleiben erhalten.</p>
+  ${g ? `<div class="soft"><p style="font-weight:600">${esc(g.name)}</p><p class="muted small">${goalProgress()} von ${g.target} Punkten seit ${fmtWhen(g.startAt)}</p></div>` : ''}
+  <label class="f">Ziel<input type="text" name="name" required maxlength="60" placeholder="z. B. Ausflug" value="${esc(g?.name || '')}"></label>
+  <label class="f">Benötigte Punkte<input type="number" name="target" min="10" max="100000" required value="${g?.target || 1000}"></label>
+  <label class="check"><input type="checkbox" name="restart"${g ? '' : ' checked disabled'}>Zähler neu starten</label>
+  <button class="btn block" type="submit">Familienziel speichern</button>
+  ${g ? '<button class="btn danger block" type="button" data-a="delGoal">Familienziel entfernen</button>' : ''}</form>`;
+}
+function aPunkte() {
+  return `<div class="list">${S.members.map(m => `<div><div class="row">${av(m, 32)}<p style="font-weight:600">${esc(m.name)}</p></div><span style="font-weight:700">${balance(m.id)} P</span></div>`).join('')}</div>
+  <form class="stack" data-form="correct"><h2>Punkte korrigieren</h2>
+  <label class="f">Person<select name="mid">${S.members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label>
+  <label class="f">Punkte (+ oder −)<input type="number" name="amt" required step="1" value="5"></label>
+  <label class="f">Begründung<input type="text" name="reason" required maxlength="80"></label>
+  <button class="btn block" type="submit">Buchen</button></form>`;
+}
+function aSystem() {
+  const off = Math.round((S.timeOffset || 0) / H);
+  return `<div class="soft stack" style="gap:10px"><h2 style="margin:0;font-size:15px">Testmodus: Zeitreise</h2>
+    <p class="muted small">Zum Testen von Frist und Abzug. Aktuell: ${off ? '+' + off + ' h' : 'echte Zeit'}.</p>
+    <div class="row"><button class="btn ghost" style="flex:1" data-a="time" data-id="1">+1 h</button><button class="btn ghost" style="flex:1" data-a="time" data-id="24">+24 h</button><button class="btn ghost" style="flex:1" data-a="time" data-id="0">Zurücksetzen</button></div></div>
+  <div class="soft stack" style="gap:10px"><h2 style="margin:0;font-size:15px">Daten</h2>
+    <p class="muted small">Prototyp: Alles ist nur auf diesem Gerät gespeichert.</p>
+    <button class="btn ghost block" data-a="export">Daten exportieren (JSON)</button>
+    <button class="btn danger block" data-a="resetAsk">Alles zurücksetzen</button></div>`;
+}
+
+/* ---------- Modal ---------- */
+function vModal() {
+  if (!ui.modal) return '';
+  if (ui.modal.type === 'reject') return `<div class="modal" data-a="closeModal"><form class="sheet stack" data-form="reject">
+    <h2 style="margin:0">Quest ablehnen</h2><p class="muted">Die Quest geht zurück, mit einer neuen Frist von 24 Stunden.</p>
+    <label class="f">Was fehlt noch?<textarea name="note" maxlength="200" required></textarea></label>
+    <div class="row"><button type="button" class="btn ghost" style="flex:1" data-a="closeModal">Abbrechen</button><button class="btn" style="flex:1" type="submit">Zurückgeben</button></div></form></div>`;
+  if (ui.modal.type === 'reset') return `<div class="modal" data-a="closeModal"><div class="sheet stack">
+    <h2 style="margin:0">Alles zurücksetzen?</h2><p class="muted">Alle Quests, Punkte und Goodies auf diesem Gerät werden gelöscht. Das lässt sich nicht rückgängig machen.</p>
+    <div class="row"><button class="btn ghost" style="flex:1" data-a="closeModal">Abbrechen</button><button class="btn danger" style="flex:1" data-a="reset">Zurücksetzen</button></div></div></div>`;
+  return '';
+}
+
+/* ---------- Render ---------- */
+function render() {
+  const app = document.getElementById('app'), tabs = document.getElementById('tabs');
+  const u = me();
+  if (!u) { app.innerHTML = vLogin(); tabs.style.display = 'none'; renderOverlay(); return; }
+  if (ui.tab === 'admin' && !isParent(u)) ui.tab = 'home';
+  app.innerHTML = ({ home: vHome, quests: vQuests, shop: vShop, profil: vProfil, admin: vAdmin })[ui.tab]();
+  const n = isParent(u) ? openApprovals().length : 0;
+  const t = [['home', 'Home'], ['quests', 'Quests'], ['shop', 'Shop'], ['profil', 'Profil']];
+  if (isParent(u)) t.push(['admin', n ? `Admin (${n})` : 'Admin']);
+  tabs.style.display = '';
+  tabs.innerHTML = `<div>${t.map(([k, l]) => `<button class="tab${ui.tab === k ? ' on' : ''}" data-a="tab" data-id="${k}"${ui.tab === k ? ' aria-current="page"' : ''}>${ic(k)}${l}</button>`).join('')}</div>`;
+  renderOverlay();
+}
+function renderOverlay() {
+  syncForm();
+  const el = document.getElementById('overlay'), t = el.querySelector('.toast');
+  el.innerHTML = vModal(); if (t) el.appendChild(t);
+}
+
+/* ---------- Events ---------- */
+const act = {
+  login: id => { S.currentUser = id; ui.tab = 'home'; ui.edit = null; },
+  logout: () => { S.currentUser = null; ui.edit = null; },
+  tab: id => { ui.tab = id; ui.edit = null; window.scrollTo(0, 0); },
+  cat: id => { ui.cat = id; },
+  atab: id => { ui.adminTab = id; },
+  take: id => A.take(id), report: id => A.report(id), approve: id => A.approve(id),
+  redeem: id => A.redeem(id), approveRed: id => A.approveRed(id), rejectRed: id => A.rejectRed(id),
+  rejectAsk: id => { ui.modal = { type: 'reject', id }; },
+  closeModal: () => { ui.modal = null; },
+  newQuest: () => { ui.edit = { type: 'quest', id: null }; },
+  editQuest: id => { ui.edit = { type: 'quest', id }; },
+  newGoodie: () => { ui.edit = { type: 'goodie', id: null }; },
+  editGoodie: id => { ui.edit = { type: 'goodie', id }; },
+  cancelEdit: () => { ui.edit = null; },
+  delQuest: id => {
+    const t = tpl(id); t.active = false;
+    S.instances.forEach(i => { if (i.tplId === id && i.status === 'open') i.status = 'lapsed'; });
+    ui.edit = null; toast('Quest gelöscht. Bereits übernommene laufen weiter.');
+  },
+  delGoodie: id => { S.goodies.find(g => g.id === id).active = false; ui.edit = null; toast('Goodie gelöscht.'); },
+  delGoal: () => { S.goal = null; toast('Familienziel entfernt.'); },
+  time: id => { S.timeOffset = id === '0' ? 0 : (S.timeOffset || 0) + Number(id) * H; const r = checkDeadlines(); ensureInstances(); toast(r.length ? `${r.length} Frist(en) abgelaufen, Abzug gebucht.` : 'Zeit vorgestellt.'); },
+  export: () => {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'homequest-daten.json'; a.click();
+  },
+  resetAsk: () => { ui.modal = { type: 'reset' }; },
+  reset: () => { S = seed(); ui.modal = null; ui.tab = 'home'; toast('Zurückgesetzt.'); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.classList.contains('modal') && e.target !== b) return;
+  const f = act[b.dataset.a]; if (!f) return;
+  e.preventDefault(); tick(); f(b.dataset.id); save(); render();
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-sync]')) { syncForm(); return; }
+  if (e.target.matches('[data-photo]')) {
+    const file = e.target.files[0], id = e.target.dataset.photo; if (!file) return;
+    shrink(file).then(url => { tick(); A.report(id, url); save(); render(); }).catch(() => toast('Foto konnte nicht gelesen werden.'));
+  }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form[data-form]'); if (!f) return;
+  e.preventDefault();
+  const d = new FormData(f), k = f.dataset.form;
+  tick();
+  if (k === 'quest') {
+    const rep = d.get('rep'), days = d.getAll('days').map(Number);
+    if (rep === 'weekdays' && !days.length) return toast('Bitte mindestens einen Wochentag wählen.');
+    const assign = d.get('assign'), direct = assign !== 'all' && !!d.get('direct');
+    const dlType = d.get('dlType'), dlHours = Math.max(1, Math.round(+d.get('dlHours') || 24)), dlDate = d.get('dlDate') || '';
+    if (direct && dlType === 'date') {
+      if (rep !== 'once') return toast('Eine feste Frist mit Datum geht nur bei einmaligen Quests.');
+      if (!dlDate || new Date(dlDate).getTime() <= now()) return toast('Bitte ein Datum in der Zukunft wählen.');
+    }
+    const val = { title: d.get('title').trim(), desc: d.get('desc').trim(), cat: d.get('cat'), pts: Math.max(1, Math.round(+d.get('pts'))), rep, days, assign, photo: !!d.get('photo'), direct, dlType, dlHours, dlDate };
+    if (ui.edit.id) {
+      const t = tpl(ui.edit.id), repChanged = t.rep !== rep || String(t.days) !== String(days);
+      Object.assign(t, val);
+      S.instances.forEach(i => {
+        if (i.tplId !== t.id || i.status !== 'open') return;
+        if (repChanged) i.status = 'removed';
+        else if (direct) makeDirect(i, t, now());
+      });
+      toast('Quest gespeichert.');
+    } else { S.templates.push({ id: uid(), active: true, ...val }); toast('Quest erfasst und auf dem Board.'); }
+    ui.edit = null; ensureInstances();
+  } else if (k === 'goodie') {
+    const val = { name: d.get('name').trim(), price: Math.max(1, Math.round(+d.get('price'))), limitN: Math.max(0, Math.round(+d.get('limitN'))), limitPer: d.get('limitPer'), forWho: d.get('forWho') };
+    if (ui.edit.id) Object.assign(S.goodies.find(g => g.id === ui.edit.id), val); else S.goodies.push({ id: uid(), active: true, ...val });
+    ui.edit = null; toast('Goodie gespeichert.');
+  } else if (k === 'goal') {
+    const restart = !S.goal || !!d.get('restart');
+    S.goal = { name: d.get('name').trim(), target: Math.max(10, Math.round(+d.get('target'))), startAt: restart ? now() : S.goal.startAt };
+    toast('Familienziel gespeichert.');
+  } else if (k === 'correct') {
+    const amt = Math.round(+d.get('amt')); if (!amt) return toast('Bitte einen Betrag eingeben.');
+    const got = addLedger(d.get('mid'), amt, 'Korrektur: ' + d.get('reason').trim(), 'correction');
+    toast(got === amt ? 'Gebucht.' : `Gebucht: ${got} (Kontostand min. 0).`);
+  } else if (k === 'reject') {
+    A.reject(ui.modal.id, d.get('note').trim()); ui.modal = null;
+  }
+  save(); render();
+});
+function syncForm() {
+  const f = document.querySelector('form[data-form="quest"]'); if (!f) return;
+  const v = n => f.elements[n];
+  const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+  const assigned = v('assign').value !== 'all', direct = assigned && v('direct').checked, dl = v('dlType').value;
+  show('days', v('rep').value === 'weekdays');
+  show('directBox', assigned); show('dlBox', direct); show('boardHint', !direct);
+  show('dlHoursBox', dl === 'hours'); show('dlDateBox', dl === 'date');
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.6));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+
+/* ---------- Start ---------- */
+tick(); render();
+setInterval(() => {
+  const busy = ui.edit || ui.modal || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  tick(); if (!busy) render();
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); render(); } });
+try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+</script>
+</body>
+</html>
