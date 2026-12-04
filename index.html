@@ -47,7 +47,8 @@ p{margin:0}
 .note{background:var(--tint);color:var(--petrol-d);border-radius:12px;padding:11px 14px;font-size:13px;font-weight:600}
 .note.red{background:#FEF2F2;color:var(--red)}
 .note.amber{background:#FFFBEB;color:var(--warn)}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 6px env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 6px max(env(safe-area-inset-bottom),6px);transform:translateZ(0);z-index:10}
+.tabs.kb{display:none!important}
 .tabs>div{display:flex;width:100%;max-width:520px}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--slate);padding:10px 0 8px;background:none;border:0;cursor:pointer;min-height:56px}
 .tab.on{color:var(--petrol-d)}
@@ -458,16 +459,21 @@ function vProfil() {
   const u = me(), ws = weekStart(now());
   const doneWeek = S.instances.filter(i => i.takenBy === u.id && i.status === 'done' && i.doneAt >= ws).length;
   const plusWeek = S.ledger.filter(l => l.memberId === u.id && l.at >= ws && l.amt > 0).reduce((s, l) => s + l.amt, 0);
-  const minusWeek = S.ledger.filter(l => l.memberId === u.id && l.at >= ws && l.kind === 'penalty').reduce((s, l) => s + l.amt, 0);
+  const wk = S.ledger.filter(l => l.memberId === u.id && l.at >= ws && l.amt < 0);
+  const minusWeek = wk.filter(l => l.kind !== 'goodie').reduce((s, l) => s + l.amt, 0);   // Frist-Abzüge und negative Korrekturen
+  const spentWeek = wk.filter(l => l.kind === 'goodie').reduce((s, l) => s + l.amt, 0);
+  const signed = n => n < 0 ? '−' + Math.abs(n) : String(n);
+  const st = streak(u.id);
   const total = S.instances.filter(i => i.takenBy === u.id && i.status === 'done').length;
   const log = S.ledger.filter(l => l.memberId === u.id).sort((a, b) => b.at - a.at).slice(0, 30);
   return `<div class="stack"><div class="between"><div class="row" style="gap:14px">${av(u, 64)}<div><h1 style="font-size:24px">${esc(u.name)}</h1>
-    <p class="muted">${balance(u.id)} Punkte · ${streak(u.id)} Tage Serie · ${total} Quests erledigt</p></div></div></div>
+    <p class="muted">${balance(u.id)} Punkte · ${st} ${st === 1 ? 'Tag' : 'Tage'} Serie · ${total} ${total === 1 ? 'Quest' : 'Quests'} erledigt</p></div></div></div>
   <div class="soft stack" style="gap:10px"><h2 style="margin:0;font-size:15px">Diese Woche</h2>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center">
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:4px">
       <div><p style="font-size:22px;font-weight:700">${doneWeek}</p><p class="muted small">Quests</p></div>
-      <div><p style="font-size:22px;font-weight:700">+${plusWeek}</p><p class="muted small">Punkte</p></div>
-      <div><p style="font-size:22px;font-weight:700">${minusWeek}</p><p class="muted small">Abzüge</p></div></div></div>
+      <div><p style="font-size:22px;font-weight:700;color:var(--petrol-d)">+${plusWeek}</p><p class="muted small">Verdient</p></div>
+      <div><p style="font-size:22px;font-weight:700;color:${minusWeek ? 'var(--red)' : 'inherit'}">${signed(minusWeek)}</p><p class="muted small">Abzüge</p></div>
+      <div><p style="font-size:22px;font-weight:700">${signed(spentWeek)}</p><p class="muted small">Eingelöst</p></div></div></div>
   <h2>Punktebuch</h2>
   ${log.length ? `<div class="list">${log.map(l => `<div><div><p style="font-size:13px;font-weight:500">${esc(l.reason)}</p><p class="muted small">${fmtWhen(l.at)}${l.amt !== l.wanted ? ' · gekürzt, Kontostand min. 0' : ''}</p></div>
     <span style="font-weight:700;white-space:nowrap;color:${l.amt >= 0 ? 'var(--petrol-d)' : 'var(--red)'}">${l.amt > 0 ? '+' : l.amt < 0 ? '−' : ''}${Math.abs(l.amt)}</span></div>`).join('')}</div>` : '<p class="muted">Noch keine Buchungen.</p>'}
@@ -817,6 +823,16 @@ setInterval(() => {
   const busy = ui.edit || ui.modal || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
   tick(); if (!busy) render();
 }, 30000);
+/* iOS: Menüleiste nach dem Schliessen der Tastatur korrekt positionieren, während der Eingabe ausblenden */
+function fixTabs() {
+  const vv = window.visualViewport, tabs = document.getElementById('tabs');
+  if (!vv || !tabs) return;
+  const kbOpen = vv.height < window.innerHeight * 0.75;
+  tabs.classList.toggle('kb', kbOpen);
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fixTabs); visualViewport.addEventListener('scroll', fixTabs); }
+document.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); fixTabs(); }, 60));
+window.addEventListener('orientationchange', () => setTimeout(fixTabs, 300));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); render(); } });
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 </script>
