@@ -82,6 +82,7 @@ const CATS = ['Küche', 'Haushalt', 'Wäsche', 'Garten', 'Einkauf', 'Spezial'];
 const REPS = { once: 'Einmalig', daily: 'Täglich', weekly: 'Wöchentlich', biweekly: 'Alle 14 Tage', weekdays: 'Wochentage' };
 const BI_ANCHOR = new Date(2026, 0, 5).getTime(); // Montag, Start der 14-Tage-Zyklen
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MAX_ACTIVE = 3, PENALTY = 0.5, STREAK_DAYS = 7, STREAK_BONUS = 20;
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -159,13 +160,30 @@ function biStart(t) {
   const idx = Math.floor((weekStart(t) - BI_ANCHOR + 12 * H) / (14 * DAY));
   const d = new Date(BI_ANCHOR); d.setDate(d.getDate() + idx * 14); return d.getTime();
 }
+const dnum = t => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+const hasWday = tp => (tp.rep === 'weekly' || tp.rep === 'biweekly') && tp.wday != null;
 function periodKey(tpl, t) {
   if (tpl.rep === 'once') return tpl.act ? 'once-' + tpl.act : 'once';
+  if (hasWday(tpl)) {
+    if (new Date(t).getDay() !== tpl.wday) return null;
+    if (tpl.rep === 'biweekly' && tpl.biAnchor && (((dnum(t) - dnum(new Date(tpl.biAnchor + 'T12:00').getTime())) % 14) + 14) % 14 !== 0) return null;
+    return (tpl.rep === 'weekly' ? 'W' : 'B') + dayKey(t);
+  }
   if (tpl.rep === 'biweekly') return 'B' + dayKey(biStart(t));
   if (tpl.rep === 'daily') return dayKey(t);
   if (tpl.rep === 'weekly') return weekKey(t);
   if (tpl.rep === 'weekdays') return (tpl.days || []).includes(new Date(t).getDay()) ? dayKey(t) : null;
   return null;
+}
+function nextDate(tp) {
+  for (let k = 0; k < 28; k++) { const t = now() + k * DAY; if (periodKey(tp, t)) return t; }
+  return null;
+}
+function repText(tp) {
+  let r = REPS[tp.rep];
+  if (tp.rep === 'weekdays') r += ' (' + (tp.days || []).map(d => WD[d]).join(', ') + ')';
+  if (hasWday(tp)) r += ' am ' + WDL[tp.wday];
+  return r;
 }
 function fmtLeft(ms, at) {
   if (ms <= 0) return 'abgelaufen';
@@ -219,6 +237,7 @@ function addLedger(mid, amt, reason, kind) {
 function deadlineFor(tp, t) {
   if (tp.dlType === 'date' && tp.dlDate) return new Date(tp.dlDate).getTime();
   if (tp.dlType === 'period') {
+    if (hasWday(tp)) { const e = new Date(t); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H); }
     if (tp.rep === 'weekly') { const e = new Date(weekStart(t)); e.setDate(e.getDate() + 6); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H); }
     if (tp.rep === 'biweekly') { const e = new Date(biStart(t)); e.setDate(e.getDate() + 13); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H); }
     if (tp.rep === 'once') return t + DAY;
@@ -228,7 +247,7 @@ function deadlineFor(tp, t) {
 }
 function dlText(tp) {
   if (tp.dlType === 'date' && tp.dlDate) { const d = new Date(tp.dlDate); return `bis ${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
-  if (tp.dlType === 'period') return tp.rep === 'weekly' ? 'bis So 20:00' : tp.rep === 'biweekly' ? 'bis So der 2. Woche 20:00' : tp.rep === 'once' ? 'Frist 24 h' : 'bis 20:00';
+  if (tp.dlType === 'period') return hasWday(tp) ? 'bis 20:00 am Termin' : tp.rep === 'weekly' ? 'bis So 20:00' : tp.rep === 'biweekly' ? 'bis So der 2. Woche 20:00' : tp.rep === 'once' ? 'Frist 24 h' : 'bis 20:00';
   return `Frist ${tp.dlHours || 24} h`;
 }
 function makeDirect(i, tp, t) {
@@ -339,7 +358,7 @@ function questCard(i, opts) {
   return `<div class="card stack" style="gap:10px">
     <div class="between" style="align-items:flex-start">
       <div class="row" style="align-items:flex-start;flex:1;min-width:0"><div class="pts">${i.pts || tp.pts}</div>
-        <div><p style="font-weight:600">${esc(tp.title)}</p><p class="muted small">${esc(tp.cat)} · ${REPS[tp.rep]}${tp.photo ? ' · Foto' : ''}${i.direct ? ' · direkt zugeteilt' : tp.assign !== 'all' ? ' · für ' + esc(member(tp.assign)?.name) : ''}</p>
+        <div><p style="font-weight:600">${esc(tp.title)}</p><p class="muted small">${esc(tp.cat)} · ${repText(tp)}${tp.photo ? ' · Foto' : ''}${i.direct ? ' · direkt zugeteilt' : tp.assign !== 'all' ? ' · für ' + esc(member(tp.assign)?.name) : ''}</p>
         ${tp.desc ? `<p class="small" style="margin-top:4px">${esc(tp.desc)}</p>` : ''}</div></div>
       ${opts.right ? `<div style="flex:none">${opts.right}</div>` : ''}
     </div>${tp.img ? `<button type="button" data-a="viewImg" data-id="${tp.id}" aria-label="Foto zur Quest gross anzeigen" style="border:0;padding:0;background:none;cursor:zoom-in"><img class="photo" style="max-height:160px" src="${tp.img}" alt="Foto zur Quest ${esc(tp.title)}"></button>` : ''}${opts.bottom || ''}</div>`;
@@ -497,7 +516,7 @@ function aQuests() {
   return `<button class="btn block row" style="justify-content:center;gap:8px" data-a="newQuest">${ic('plus', 18)}Neue Quest erfassen</button>
   <p class="muted small">${act.length - nPaused} aktiv, ${nPaused} pausiert. Pausierte Quests erscheinen nicht. Mit «Aktivieren» erscheinen sie sofort wieder – direkt zugeteilte gleich bei der Person.</p>
   <div class="list">${act.map(t => `<div style="${t.paused ? 'opacity:.6' : ''}"><div class="row" style="align-items:flex-start;flex:1;min-width:0">${t.img ? `<img src="${t.img}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none">` : ''}<div style="min-width:0"><p style="font-size:14px;font-weight:600">${esc(t.title)}${t.paused ? ' <span class="muted small" style="font-weight:500">· pausiert</span>' : ''}</p>
-    <p class="muted small">${esc(t.cat)} · ${t.pts} P · ${REPS[t.rep]}${t.rep === 'weekdays' ? ' (' + t.days.map(d => WD[d]).join(', ') + ')' : ''}${t.direct && t.assign !== 'all' ? ' · direkt an ' + esc(member(t.assign)?.name) + ' (' + dlText(t) + ')' : t.assign !== 'all' ? ' · nur ' + esc(member(t.assign)?.name) : ''}${t.photo ? ' · Foto-Nachweis' : ''}</p></div></div>
+    <p class="muted small">${esc(t.cat)} · ${t.pts} P · ${repText(t)}${hasWday(t) && !t.paused ? (() => { const n = nextDate(t); return n ? ' · nächster Termin ' + WD[new Date(n).getDay()] + ' ' + new Date(n).getDate() + '.' + (new Date(n).getMonth() + 1) + '.' : ''; })() : ''}${t.direct && t.assign !== 'all' ? ' · direkt an ' + esc(member(t.assign)?.name) + ' (' + dlText(t) + ')' : t.assign !== 'all' ? ' · nur ' + esc(member(t.assign)?.name) : ''}${t.photo ? ' · Foto-Nachweis' : ''}</p></div></div>
     <div class="stack" style="gap:6px;flex:none"><button class="btn${t.paused ? '' : ' ghost'}" style="padding:6px 12px;font-size:13px;min-height:40px" data-a="toggleQuest" data-id="${t.id}">${t.paused ? 'Aktivieren' : 'Pausieren'}</button>
     <button class="btn ghost" style="padding:6px 12px;font-size:13px;min-height:40px" data-a="editQuest" data-id="${t.id}">Bearbeiten</button></div></div>`).join('')}</div>`;
 }
@@ -510,6 +529,13 @@ function fQuest() {
   <label class="f">Kategorie<select name="cat">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
   <label class="f">Punkte<input type="number" name="pts" min="1" max="500" step="1" required value="${t.pts}"></label>
   <label class="f">Wiederholung<select name="rep" data-sync>${Object.entries(REPS).map(([k, v]) => `<option value="${k}"${k === t.rep ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+  <div id="wdayBox" class="stack" style="gap:10px">
+    <label class="f">Wochentag<select name="wday" data-sync><option value="">Beliebig – ganze ${t.rep === 'biweekly' ? 'Periode' : 'Woche'} sichtbar</option>${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}"${t.wday === d ? ' selected' : ''}>${WDL[d]}</option>`).join('')}</select></label>
+    <fieldset id="biBox" style="border:0;padding:0;margin:0"><legend class="small" style="font-weight:600;margin-bottom:6px">Erster Termin</legend>
+      <label class="check"><input type="radio" name="biStart" value="this" data-sync${biChoice(t) === 'this' ? ' checked' : ''}><span id="biThis">Diese Woche</span></label>
+      <label class="check"><input type="radio" name="biStart" value="next" data-sync${biChoice(t) === 'next' ? ' checked' : ''}><span id="biNext">Nächste Woche</span></label></fieldset>
+    <p class="muted small">Die Quest erscheint nur an diesem Tag. Beispiel: Kehricht – alle 14 Tage am Dienstag.</p>
+  </div>
   <fieldset id="days" style="border:0;padding:0;margin:0;${t.rep === 'weekdays' ? '' : 'display:none'}"><legend class="small" style="font-weight:600;margin-bottom:6px">Wochentage</legend>
     <div class="chips wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="check" style="min-height:32px"><input type="checkbox" name="days" value="${d}"${t.days.includes(d) ? ' checked' : ''}>${WD[d]}</label>`).join('')}</div></fieldset>
   <label class="f">Für wen?<select name="assign" data-sync><option value="all">Alle</option>${S.members.map(m => `<option value="${m.id}"${t.assign === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
@@ -700,10 +726,12 @@ document.addEventListener('submit', e => {
       if (rep !== 'once') return toast('Eine feste Frist mit Datum geht nur bei einmaligen Quests.');
       if (!dlDate || new Date(dlDate).getTime() <= now()) return toast('Bitte ein Datum in der Zukunft wählen.');
     }
-    const val = { title: d.get('title').trim(), desc: d.get('desc').trim(), cat: d.get('cat'), pts: Math.max(1, Math.round(+d.get('pts'))), rep, days, assign, photo: !!d.get('photo'), direct, dlType, dlHours, dlDate, img: ui.formImg || null };
+    const wdayRaw = d.get('wday'), wday = (rep === 'weekly' || rep === 'biweekly') && wdayRaw !== '' && wdayRaw != null ? +wdayRaw : null;
+    const biAnchor = rep === 'biweekly' && wday != null ? dayKey(wdayDate(wday, d.get('biStart') === 'next' ? 1 : 0).getTime()) : null;
+    const val = { title: d.get('title').trim(), desc: d.get('desc').trim(), cat: d.get('cat'), pts: Math.max(1, Math.round(+d.get('pts'))), rep, days, assign, photo: !!d.get('photo'), direct, dlType, dlHours, dlDate, img: ui.formImg || null, wday, biAnchor };
     const wantActive = !!d.get('active');
     if (ui.edit.id) {
-      const t = tpl(ui.edit.id), repChanged = t.rep !== rep || String(t.days) !== String(days);
+      const t = tpl(ui.edit.id), repChanged = t.rep !== rep || String(t.days) !== String(days) || t.wday !== wday || t.biAnchor !== biAnchor;
       const wasPaused = !!t.paused;
       Object.assign(t, val);
       if (!wantActive && !wasPaused) { t.paused = true; S.instances.forEach(i => { if (i.tplId === t.id && i.status === 'open') i.status = 'removed'; }); }
@@ -745,12 +773,28 @@ function activateTpl(t) {
   if (t.rep === 'once' && S.instances.some(i => i.tplId === t.id && i.period === periodKey(t, now()) && i.status !== 'removed')) t.act = (t.act || 0) + 1;
   ensureInstances();
 }
+function wdayDate(wday, weekOffset) {   // nächstes Vorkommen ab heute (+ weekOffset Wochen)
+  const d = new Date(now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + ((wday - d.getDay() + 7) % 7) + 7 * weekOffset); return d;
+}
+function biChoice(t) {
+  if (t.rep !== 'biweekly' || t.wday == null || !t.biAnchor) return 'this';
+  const diff = ((dnum(wdayDate(t.wday, 0).getTime()) - dnum(new Date(t.biAnchor + 'T12:00').getTime())) % 14 + 14) % 14;
+  return diff === 0 ? 'this' : 'next';
+}
 function syncForm() {
   const f = document.querySelector('form[data-form="quest"]'); if (!f) return;
   const v = n => f.elements[n];
   const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
   const assigned = v('assign').value !== 'all', direct = assigned && v('direct').checked, dl = v('dlType').value;
   show('days', v('rep').value === 'weekdays');
+  const rep = v('rep').value, wd = v('wday').value;
+  show('wdayBox', rep === 'weekly' || rep === 'biweekly');
+  show('biBox', rep === 'biweekly' && wd !== '');
+  if (wd !== '') {
+    const f = d => `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`;
+    document.getElementById('biThis').textContent = 'Nächster ' + WDL[+wd] + ' (' + f(wdayDate(+wd, 0)) + ')';
+    document.getElementById('biNext').textContent = 'Übernächster ' + WDL[+wd] + ' (' + f(wdayDate(+wd, 1)) + ')';
+  }
   show('directBox', assigned); show('dlBox', direct); show('boardHint', !direct);
   show('dlHoursBox', dl === 'hours'); show('dlDateBox', dl === 'date');
 }
