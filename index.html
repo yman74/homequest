@@ -79,7 +79,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 const STORE = 'homequest-v1';
 const H = 3600000, DAY = 24 * H;
 const CATS = ['Küche', 'Haushalt', 'Wäsche', 'Garten', 'Einkauf', 'Spezial'];
-const REPS = { once: 'Einmalig', daily: 'Täglich', weekly: 'Wöchentlich', weekdays: 'Wochentage' };
+const REPS = { once: 'Einmalig', daily: 'Täglich', weekly: 'Wöchentlich', biweekly: 'Alle 14 Tage', weekdays: 'Wochentage' };
+const BI_ANCHOR = new Date(2026, 0, 5).getTime(); // Montag, Start der 14-Tage-Zyklen
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const MAX_ACTIVE = 3, PENALTY = 0.5, STREAK_DAYS = 7, STREAK_BONUS = 20;
 const ICON = {
@@ -107,7 +108,7 @@ function loadState() {
 }
 function save() {
   const s = JSON.stringify(S);
-  try { localStorage.setItem(STORE, s); } catch (e) { memStore = s; }
+  try { localStorage.setItem(STORE, s); } catch (e) { memStore = s; if (e && e.name === 'QuotaExceededError') toast('Speicher voll – bitte alte Quest-Fotos entfernen.'); }
 }
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 
@@ -154,8 +155,13 @@ const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.
 function weekStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return d.getTime(); }
 function monthStart(t) { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
 const weekKey = t => 'W' + dayKey(weekStart(t));
+function biStart(t) {
+  const idx = Math.floor((weekStart(t) - BI_ANCHOR + 12 * H) / (14 * DAY));
+  const d = new Date(BI_ANCHOR); d.setDate(d.getDate() + idx * 14); return d.getTime();
+}
 function periodKey(tpl, t) {
-  if (tpl.rep === 'once') return 'once';
+  if (tpl.rep === 'once') return tpl.act ? 'once-' + tpl.act : 'once';
+  if (tpl.rep === 'biweekly') return 'B' + dayKey(biStart(t));
   if (tpl.rep === 'daily') return dayKey(t);
   if (tpl.rep === 'weekly') return weekKey(t);
   if (tpl.rep === 'weekdays') return (tpl.days || []).includes(new Date(t).getDay()) ? dayKey(t) : null;
@@ -214,6 +220,7 @@ function deadlineFor(tp, t) {
   if (tp.dlType === 'date' && tp.dlDate) return new Date(tp.dlDate).getTime();
   if (tp.dlType === 'period') {
     if (tp.rep === 'weekly') { const e = new Date(weekStart(t)); e.setDate(e.getDate() + 6); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H); }
+    if (tp.rep === 'biweekly') { const e = new Date(biStart(t)); e.setDate(e.getDate() + 13); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H); }
     if (tp.rep === 'once') return t + DAY;
     const e = new Date(t); e.setHours(20, 0, 0, 0); return Math.max(e.getTime(), t + 2 * H);
   }
@@ -221,7 +228,7 @@ function deadlineFor(tp, t) {
 }
 function dlText(tp) {
   if (tp.dlType === 'date' && tp.dlDate) { const d = new Date(tp.dlDate); return `bis ${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
-  if (tp.dlType === 'period') return tp.rep === 'weekly' ? 'bis So 20:00' : tp.rep === 'once' ? 'Frist 24 h' : 'bis 20:00';
+  if (tp.dlType === 'period') return tp.rep === 'weekly' ? 'bis So 20:00' : tp.rep === 'biweekly' ? 'bis So der 2. Woche 20:00' : tp.rep === 'once' ? 'Frist 24 h' : 'bis 20:00';
   return `Frist ${tp.dlHours || 24} h`;
 }
 function makeDirect(i, tp, t) {
@@ -230,7 +237,7 @@ function makeDirect(i, tp, t) {
 function ensureInstances() {
   const t = now();
   for (const tp of S.templates) {
-    if (!tp.active) continue;
+    if (!tp.active || tp.paused) continue;
     const key = periodKey(tp, t);
     // offene Quests aus einer abgelaufenen Periode verfallen ohne Abzug
     S.instances.forEach(i => { if (i.tplId === tp.id && i.status === 'open' && tp.rep !== 'once' && i.period !== key) i.status = 'lapsed'; });
@@ -250,7 +257,8 @@ function checkDeadlines() {
       out.push({ who: i.takenBy, got });
       const wasDirect = i.direct;
       i.takenBy = null; i.deadline = null; i.takenAt = null; i.note = null; i.direct = false;
-      i.status = wasDirect || (tp && tp.rep !== 'once' && periodKey(tp, t) !== i.period) || (tp && !tp.active) ? 'lapsed' : 'open';
+      i.status = wasDirect || (tp && tp.rep !== 'once' && periodKey(tp, t) !== i.period) || (tp && (!tp.active || tp.paused)) ? 'lapsed' : 'open';
+      if (wasDirect && tp && tp.rep === 'once') tp.paused = true;
     }
   }
   return out;
@@ -279,6 +287,7 @@ const A = {
     if (!i || i.status !== 'reported' || i.takenBy === S.currentUser) return;
     const tp = tpl(i.tplId);
     i.status = 'done'; i.doneAt = now(); i.approvedBy = S.currentUser; i.photo = null;
+    if (tp && tp.rep === 'once') tp.paused = true;   // einmalige Quest nach Erledigung pausieren, kann wieder aktiviert werden
     addLedger(i.takenBy, i.pts, `Quest: ${tp ? tp.title : ''}`, 'quest');
     const s = streak(i.takenBy), key = i.takenBy + ':' + dayKey(i.reportedAt);
     if (s > 0 && s % STREAK_DAYS === 0 && !S.bonusKeys[key]) {
@@ -333,7 +342,7 @@ function questCard(i, opts) {
         <div><p style="font-weight:600">${esc(tp.title)}</p><p class="muted small">${esc(tp.cat)} · ${REPS[tp.rep]}${tp.photo ? ' · Foto' : ''}${i.direct ? ' · direkt zugeteilt' : tp.assign !== 'all' ? ' · für ' + esc(member(tp.assign)?.name) : ''}</p>
         ${tp.desc ? `<p class="small" style="margin-top:4px">${esc(tp.desc)}</p>` : ''}</div></div>
       ${opts.right ? `<div style="flex:none">${opts.right}</div>` : ''}
-    </div>${opts.bottom || ''}</div>`;
+    </div>${tp.img ? `<button type="button" data-a="viewImg" data-id="${tp.id}" aria-label="Foto zur Quest gross anzeigen" style="border:0;padding:0;background:none;cursor:zoom-in"><img class="photo" style="max-height:160px" src="${tp.img}" alt="Foto zur Quest ${esc(tp.title)}"></button>` : ''}${opts.bottom || ''}</div>`;
 }
 
 /* ---------- Screens ---------- */
@@ -483,12 +492,14 @@ function aFreigaben() {
   ${own ? `<p class="muted small">${own} eigene Meldung(en) – die bestätigt der andere Elternteil.</p>` : ''}`;
 }
 function aQuests() {
-  const act = S.templates.filter(t => t.active);
+  const act = S.templates.filter(t => t.active).sort((a, b) => (!!a.paused - !!b.paused) || a.title.localeCompare(b.title));
+  const nPaused = act.filter(t => t.paused).length;
   return `<button class="btn block row" style="justify-content:center;gap:8px" data-a="newQuest">${ic('plus', 18)}Neue Quest erfassen</button>
-  <p class="muted small">Punktewerte sind provisorisch und können jederzeit angepasst werden.</p>
-  <div class="list">${act.map(t => `<div><div><p style="font-size:14px;font-weight:600">${esc(t.title)}</p>
-    <p class="muted small">${esc(t.cat)} · ${t.pts} P · ${REPS[t.rep]}${t.rep === 'weekdays' ? ' (' + t.days.map(d => WD[d]).join(', ') + ')' : ''}${t.direct && t.assign !== 'all' ? ' · direkt an ' + esc(member(t.assign)?.name) + ' (' + dlText(t) + ')' : t.assign !== 'all' ? ' · nur ' + esc(member(t.assign)?.name) : ''}${t.photo ? ' · Foto' : ''}</p></div>
-    <button class="btn ghost" data-a="editQuest" data-id="${t.id}">Bearbeiten</button></div>`).join('')}</div>`;
+  <p class="muted small">${act.length - nPaused} aktiv, ${nPaused} pausiert. Pausierte Quests erscheinen nicht. Mit «Aktivieren» erscheinen sie sofort wieder – direkt zugeteilte gleich bei der Person.</p>
+  <div class="list">${act.map(t => `<div style="${t.paused ? 'opacity:.6' : ''}"><div class="row" style="align-items:flex-start;flex:1;min-width:0">${t.img ? `<img src="${t.img}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none">` : ''}<div style="min-width:0"><p style="font-size:14px;font-weight:600">${esc(t.title)}${t.paused ? ' <span class="muted small" style="font-weight:500">· pausiert</span>' : ''}</p>
+    <p class="muted small">${esc(t.cat)} · ${t.pts} P · ${REPS[t.rep]}${t.rep === 'weekdays' ? ' (' + t.days.map(d => WD[d]).join(', ') + ')' : ''}${t.direct && t.assign !== 'all' ? ' · direkt an ' + esc(member(t.assign)?.name) + ' (' + dlText(t) + ')' : t.assign !== 'all' ? ' · nur ' + esc(member(t.assign)?.name) : ''}${t.photo ? ' · Foto-Nachweis' : ''}</p></div></div>
+    <div class="stack" style="gap:6px;flex:none"><button class="btn${t.paused ? '' : ' ghost'}" style="padding:6px 12px;font-size:13px;min-height:40px" data-a="toggleQuest" data-id="${t.id}">${t.paused ? 'Aktivieren' : 'Pausieren'}</button>
+    <button class="btn ghost" style="padding:6px 12px;font-size:13px;min-height:40px" data-a="editQuest" data-id="${t.id}">Bearbeiten</button></div></div>`).join('')}</div>`;
 }
 function fQuest() {
   const t = ui.edit.id ? tpl(ui.edit.id) : { title: '', desc: '', cat: 'Haushalt', pts: 10, rep: 'once', days: [], assign: 'all', photo: false };
@@ -508,14 +519,20 @@ function fQuest() {
     <div id="dlBox" class="stack" style="gap:10px">
       <label class="f">Frist<select name="dlType" data-sync>
         <option value="hours"${(t.dlType || 'hours') === 'hours' ? ' selected' : ''}>In … Stunden</option>
-        <option value="period"${t.dlType === 'period' ? ' selected' : ''}>Ende des Tages bzw. der Woche (20:00)</option>
+        <option value="period"${t.dlType === 'period' ? ' selected' : ''}>Ende des Tages bzw. der Periode (20:00)</option>
         <option value="date"${t.dlType === 'date' ? ' selected' : ''}>Bis Datum und Uhrzeit (nur einmalig)</option></select></label>
       <label class="f" id="dlHoursBox">Stunden<input type="number" name="dlHours" min="1" max="336" value="${t.dlHours || 24}"></label>
       <label class="f" id="dlDateBox">Datum und Uhrzeit<input type="datetime-local" name="dlDate" value="${esc(t.dlDate || '')}"></label>
       <p class="muted small">Zählt nicht zum Limit von 3 Quests. Bei verpasster Frist: 50 % Abzug.</p>
     </div>
   </div>
-  <label class="check"><input type="checkbox" name="photo"${t.photo ? ' checked' : ''}>Foto als Nachweis verlangen</label>
+  <div class="stack" style="gap:8px"><span class="small" style="font-weight:600">Foto zur Quest (optional)</span>
+    <img id="qimgPrev" class="photo" alt="Foto zur Quest" src="${ui.formImg || ''}" style="${ui.formImg ? '' : 'display:none'}">
+    <div class="row"><label class="btn ghost row" style="flex:1;justify-content:center;gap:8px">${ic('camera', 18)}<span id="qimgLbl">${ui.formImg ? 'Foto ersetzen' : 'Foto aufnehmen'}</span><input type="file" accept="image/*" capture="environment" data-qphoto style="display:none"></label>
+    <button type="button" id="qimgDel" class="btn danger" data-a="delImg" style="${ui.formImg ? '' : 'display:none'}">Entfernen</button></div>
+    <p class="muted small">Zum Beispiel ein Foto vom Karton, der weg muss.</p></div>
+  <label class="check"><input type="checkbox" name="photo"${t.photo ? ' checked' : ''}>Foto als Nachweis beim Melden verlangen</label>
+  <label class="check"><input type="checkbox" name="active"${t.paused ? '' : ' checked'}>Aktiv – Quest erscheint sofort</label>
   <button class="btn block" type="submit">Speichern</button>
   ${ui.edit.id ? `<button class="btn danger block" type="button" data-a="delQuest" data-id="${ui.edit.id}">Quest löschen</button>` : ''}
   </form>`;
@@ -580,6 +597,9 @@ function vModal() {
     <h2 style="margin:0">Quest ablehnen</h2><p class="muted">Die Quest geht zurück, mit einer neuen Frist von 24 Stunden.</p>
     <label class="f">Was fehlt noch?<textarea name="note" maxlength="200" required></textarea></label>
     <div class="row"><button type="button" class="btn ghost" style="flex:1" data-a="closeModal">Abbrechen</button><button class="btn" style="flex:1" type="submit">Zurückgeben</button></div></form></div>`;
+  if (ui.modal.type === 'img') { const t = tpl(ui.modal.id); return `<div class="modal" data-a="closeModal" style="align-items:center"><div class="sheet stack" style="border-radius:20px;margin:16px">
+    <img src="${t && t.img ? t.img : ''}" alt="Foto zur Quest ${esc(t ? t.title : '')}" style="width:100%;border-radius:12px">
+    <button class="btn ghost block" data-a="closeModal">Schliessen</button></div></div>`; }
   if (ui.modal.type === 'reset') return `<div class="modal" data-a="closeModal"><div class="sheet stack">
     <h2 style="margin:0">Alles zurücksetzen?</h2><p class="muted">Alle Quests, Punkte und Goodies auf diesem Gerät werden gelöscht. Das lässt sich nicht rückgängig machen.</p>
     <div class="row"><button class="btn ghost" style="flex:1" data-a="closeModal">Abbrechen</button><button class="btn danger" style="flex:1" data-a="reset">Zurücksetzen</button></div></div></div>`;
@@ -617,8 +637,19 @@ const act = {
   redeem: id => A.redeem(id), approveRed: id => A.approveRed(id), rejectRed: id => A.rejectRed(id),
   rejectAsk: id => { ui.modal = { type: 'reject', id }; },
   closeModal: () => { ui.modal = null; },
-  newQuest: () => { ui.edit = { type: 'quest', id: null }; },
-  editQuest: id => { ui.edit = { type: 'quest', id }; },
+  newQuest: () => { ui.edit = { type: 'quest', id: null }; ui.formImg = null; },
+  editQuest: id => { ui.edit = { type: 'quest', id }; ui.formImg = tpl(id).img || null; },
+  viewImg: id => { ui.modal = { type: 'img', id }; },
+  delImg: () => { ui.formImg = null; setImgPreview(); return false; },
+  toggleQuest: id => {
+    const t = tpl(id); if (!t) return;
+    if (t.paused) { activateTpl(t); toast(t.direct && t.assign !== 'all' ? `Aktiviert und ${member(t.assign)?.name} zugeteilt.` : 'Aktiviert – die Quest ist auf dem Board.'); }
+    else {
+      t.paused = true;
+      S.instances.forEach(i => { if (i.tplId === id && i.status === 'open') i.status = 'removed'; });
+      toast('Pausiert. Bereits übernommene laufen weiter.');
+    }
+  },
   newGoodie: () => { ui.edit = { type: 'goodie', id: null }; },
   editGoodie: id => { ui.edit = { type: 'goodie', id }; },
   cancelEdit: () => { ui.edit = null; },
@@ -641,10 +672,15 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   if (b.classList.contains('modal') && e.target !== b) return;
   const f = act[b.dataset.a]; if (!f) return;
-  e.preventDefault(); tick(); f(b.dataset.id); save(); render();
+  e.preventDefault(); tick(); const r = f(b.dataset.id); save(); if (r !== false) render();
 });
 document.addEventListener('change', e => {
   if (e.target.matches('[data-sync]')) { syncForm(); return; }
+  if (e.target.matches('[data-qphoto]')) {
+    const file = e.target.files[0]; if (!file) return;
+    shrink(file).then(url => { ui.formImg = url; setImgPreview(); }).catch(() => toast('Foto konnte nicht gelesen werden.'));
+    return;
+  }
   if (e.target.matches('[data-photo]')) {
     const file = e.target.files[0], id = e.target.dataset.photo; if (!file) return;
     shrink(file).then(url => { tick(); A.report(id, url); save(); render(); }).catch(() => toast('Foto konnte nicht gelesen werden.'));
@@ -664,17 +700,21 @@ document.addEventListener('submit', e => {
       if (rep !== 'once') return toast('Eine feste Frist mit Datum geht nur bei einmaligen Quests.');
       if (!dlDate || new Date(dlDate).getTime() <= now()) return toast('Bitte ein Datum in der Zukunft wählen.');
     }
-    const val = { title: d.get('title').trim(), desc: d.get('desc').trim(), cat: d.get('cat'), pts: Math.max(1, Math.round(+d.get('pts'))), rep, days, assign, photo: !!d.get('photo'), direct, dlType, dlHours, dlDate };
+    const val = { title: d.get('title').trim(), desc: d.get('desc').trim(), cat: d.get('cat'), pts: Math.max(1, Math.round(+d.get('pts'))), rep, days, assign, photo: !!d.get('photo'), direct, dlType, dlHours, dlDate, img: ui.formImg || null };
+    const wantActive = !!d.get('active');
     if (ui.edit.id) {
       const t = tpl(ui.edit.id), repChanged = t.rep !== rep || String(t.days) !== String(days);
+      const wasPaused = !!t.paused;
       Object.assign(t, val);
+      if (!wantActive && !wasPaused) { t.paused = true; S.instances.forEach(i => { if (i.tplId === t.id && i.status === 'open') i.status = 'removed'; }); }
+      if (wantActive && wasPaused) activateTpl(t);
       S.instances.forEach(i => {
         if (i.tplId !== t.id || i.status !== 'open') return;
         if (repChanged) i.status = 'removed';
         else if (direct) makeDirect(i, t, now());
       });
       toast('Quest gespeichert.');
-    } else { S.templates.push({ id: uid(), active: true, ...val }); toast('Quest erfasst und auf dem Board.'); }
+    } else { S.templates.push({ id: uid(), active: true, paused: !wantActive, ...val }); toast(wantActive ? 'Quest erfasst und aktiv.' : 'Quest erfasst (pausiert).'); }
     ui.edit = null; ensureInstances();
   } else if (k === 'goodie') {
     const val = { name: d.get('name').trim(), price: Math.max(1, Math.round(+d.get('price'))), limitN: Math.max(0, Math.round(+d.get('limitN'))), limitPer: d.get('limitPer'), forWho: d.get('forWho') };
@@ -693,6 +733,18 @@ document.addEventListener('submit', e => {
   }
   save(); render();
 });
+function setImgPreview() {
+  const img = document.getElementById('qimgPrev'), del = document.getElementById('qimgDel'), lbl = document.getElementById('qimgLbl');
+  if (!img) return;
+  img.src = ui.formImg || ''; img.style.display = ui.formImg ? '' : 'none';
+  del.style.display = ui.formImg ? '' : 'none'; lbl.textContent = ui.formImg ? 'Foto ersetzen' : 'Foto aufnehmen';
+}
+function activateTpl(t) {
+  t.paused = false;
+  if (t.direct && t.dlType === 'date' && (!t.dlDate || new Date(t.dlDate).getTime() <= now())) { t.dlType = 'hours'; t.dlHours = 24; toast('Das feste Datum war vorbei – Frist auf 24 h gesetzt.'); }
+  if (t.rep === 'once' && S.instances.some(i => i.tplId === t.id && i.period === periodKey(t, now()) && i.status !== 'removed')) t.act = (t.act || 0) + 1;
+  ensureInstances();
+}
 function syncForm() {
   const f = document.querySelector('form[data-form="quest"]'); if (!f) return;
   const v = n => f.elements[n];
